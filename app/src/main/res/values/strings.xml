@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ATM Watcher</string>
+    <string name="accessibility_service_label">ATM Watcher Monitor</string>
+    <string name="accessibility_service_description">Reads visible ATM status and cash levels ONLY from the user-configured ATM monitoring app to send local alerts. Never reads passwords, OTPs, or other apps.</string>
+</resources>

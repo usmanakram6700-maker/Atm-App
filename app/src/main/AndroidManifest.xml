@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Android 13+ runtime notification permission -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Foreground service to keep monitoring reliable on Android / MIUI -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- Request battery optimization exemption (important for Xiaomi/MIUI) -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Vibration for critical alerts -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Optional wake screen during check cycle (works when screen lock is None/Swipe) -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Optional persistent status overlay (Border or corner Dot) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Re-schedule WorkManager backup watchdog after reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!--
+        INTERNET is used EXCLUSIVELY for optional, user-enabled Telegram Bot alerts
+        to https://api.telegram.org (off by default).
+        This app NEVER contacts any bank or ATM monitoring backend API.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Allow launching the user-configured target monitoring app via getLaunchIntentForPackage -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".AtmWatcherApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ATMWatcher"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.ATMWatcher">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Core Accessibility Service: reads visible UI nodes ONLY from the user-configured app -->
+        <service
+            android:name=".service.AtmAccessibilityService"
+            android:exported="false"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Foreground Service keeping polling timer alive reliably -->
+        <service
+            android:name=".service.WatcherForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local accessibility-based monitoring of user-configured ATM status screen" />
+        </service>
+
+        <!-- Persistent status overlay (Border or corner Dot) -->
+        <service
+            android:name=".service.StatusOverlayService"
+            android:exported="false" />
+
+        <!-- Notification Dismiss Receiver for ongoing critical alerts -->
+        <receiver
+            android:name=".notification.AlertDismissReceiver"
+            android:exported="false" />
+
+        <!-- Quick Start/Stop Watching action from the foreground service notification -->
+        <receiver
+            android:name=".notification.WatcherToggleReceiver"
+            android:exported="false" />
+
+        <!-- Boot receiver to re-arm WorkManager backup watchdog -->
+        <receiver
+            android:name=".worker.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>
